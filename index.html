@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rideau sapin</title>
+<meta name="theme-color" content="#0d1512">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+  :root { --bg:#0d1512; --card:#16211d; --line:#26342e; --txt:#eef3f0; --mute:#93a59c; --acc:#e5b647; --red:#e0524a; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:16px/1.4 system-ui, sans-serif; background:var(--bg); color:var(--txt); padding:12px 12px 40px; max-width:560px; margin-inline:auto; }
+  h1 { font-size:20px; margin:4px 4px 12px; display:flex; align-items:center; gap:8px; }
+  h2 { font-size:14px; text-transform:uppercase; letter-spacing:.06em; color:var(--mute); margin:0 0 10px; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; margin-bottom:12px; }
+  button { font:inherit; color:var(--txt); background:#22302a; border:1px solid var(--line); border-radius:10px; padding:10px 14px; cursor:pointer; }
+  button.primary { background:var(--acc); color:#1d1606; border:0; font-weight:600; }
+  button:active { transform:scale(.97); }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .grow { flex:1; }
+  #status { font-size:14px; color:var(--mute); margin-top:8px; min-height:1.4em; }
+  #status.err { color:var(--red); }
+  .bar { height:3px; background:var(--line); border-radius:2px; overflow:hidden; margin-top:8px; }
+  #progress { height:100%; width:0; background:var(--acc); transition:width .25s; }
+  canvas { width:100%; max-width:320px; display:block; margin:0 auto; aspect-ratio:1/1.15; }
+  .chips { display:flex; gap:8px; flex-wrap:wrap; }
+  .chip { width:38px; height:38px; border-radius:50%; padding:0; border:2px solid #0006; font-size:18px; }
+  .chip.on { outline:3px solid var(--acc); outline-offset:2px; }
+  .lbl { font-size:13px; color:var(--mute); margin:10px 0 6px; }
+  .ambs { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .amb { text-align:left; }
+  input[type=range] { width:100%; accent-color:var(--acc); }
+  .hint { font-size:13px; color:var(--mute); margin:8px 0 0; }
+  #effNum { font-size:24px; font-weight:700; min-width:2.5ch; text-align:center; }
+  body:not(.connected) .needs { opacity:.45; }
+  body.busy button { pointer-events:none; opacity:.6; }
+  .dot { width:10px; height:10px; border-radius:50%; background:var(--red); display:inline-block; }
+  body.connected .dot { background:#4fc26b; }
+</style>
+</head>
+<body>
+<h1><span class="dot"></span> Rideau sapin</h1>
+
+<section>
+  <div class="row">
+    <button id="connect" class="primary grow">Connecter le rideau</button>
+    <button id="reconnect" hidden>Reconnecter</button>
+  </div>
+  <div class="row needs" style="margin-top:8px">
+    <button id="on" class="grow">Allumer</button>
+    <button id="off" class="grow">Éteindre</button>
+  </div>
+  <div class="lbl">Luminosité <span id="briVal">100 %</span></div>
+  <input id="bri" type="range" min="15" max="100" value="100">
+  <div id="status">Ferme l'app Hello Fairy avant de te connecter : le rideau n'accepte qu'une connexion.</div>
+  <div class="bar"><div id="progress"></div></div>
+</section>
+
+<section>
+  <h2>Aperçu</h2>
+  <canvas id="preview" width="320" height="368"></canvas>
+</section>
+
+<section class="needs">
+  <h2>Couleur unie</h2>
+  <div class="chips" id="solidChips"></div>
+  <p class="hint">Instantané.</p>
+</section>
+
+<section class="needs">
+  <h2>Dégradé du bas vers le haut</h2>
+  <div class="lbl">En bas</div><div class="chips" id="gBottom"></div>
+  <div class="lbl">Au milieu (facultatif)</div><div class="chips" id="gMiddle"></div>
+  <div class="lbl">En haut</div><div class="chips" id="gTop"></div>
+  <div class="row" style="margin-top:12px"><button id="gSend" class="primary grow">Envoyer le dégradé</button></div>
+  <p class="hint">Entre deux couleurs vives, le rideau passe par les teintes intermédiaires. Avec du blanc, les LED blanches se raréfient en montant : ça fait un fondu vu de loin. Envoi en ~5 s.</p>
+</section>
+
+<section class="needs">
+  <h2>Ambiances</h2>
+  <div class="ambs" id="ambiances"></div>
+  <p class="hint">Touche à nouveau la même ambiance pour un autre tirage des LED.</p>
+</section>
+
+<section class="needs">
+  <h2>Effets animés du rideau</h2>
+  <div class="row">
+    <button id="effPrev">‹</button>
+    <span id="effNum">1</span>
+    <button id="effNext">›</button>
+    <button id="effSend" class="primary grow">Lancer</button>
+  </div>
+  <div class="lbl">Vitesse</div>
+  <input id="speed" type="range" min="0" max="100" value="50">
+  <p class="hint">Les 58 effets intégrés au contrôleur. Note les numéros qui te plaisent (scintillements…) : on en fera des boutons.</p>
+</section>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
