@@ -1,6 +1,6 @@
-import * as P from "./protocol.js";
-import { COLORS, AMBIANCES, solid, gradient } from "./patterns.js";
-import { ANIMS, DIRECTIONS } from "./catalog.js";
+import * as P from "./protocol.js?v=4";
+import { COLORS, AMBIANCES, solid, gradient } from "./patterns.js?v=4";
+import { ANIMS, DIRECTIONS } from "./catalog.js?v=4";
 
 const $ = (s) => document.querySelector(s);
 const state = { device: null, write: null, busy: false, buf: [], waiters: [], bri: 100, seed: 1, lastAmb: null, grid: solid(0), note: "", view: localStorage.getItem("view") || "flat" };
@@ -171,7 +171,11 @@ function previewGrad() { draw(gradient(gradStops(), state.seed)); }
 let effect = 1;
 let names = {};
 try { names = JSON.parse(localStorage.getItem("presetNames") || "{}"); } catch {}
-function showEffect() { $("#effNum").textContent = effect; $("#effName").value = names[effect] || ""; }
+function showEffect() {
+  $("#effNum").textContent = effect;
+  $("#effName").value = names[effect] || "";
+  $("#effSaved").textContent = names[effect] ? "✓ gardé : " + names[effect] : "";
+}
 function renderNamed() {
   const el = $("#named");
   el.innerHTML = "";
@@ -179,7 +183,7 @@ function renderNamed() {
     const b = document.createElement("button");
     b.className = "amb";
     b.textContent = names[n] + " (" + n + ")";
-    b.onclick = () => { effect = n; showEffect(); $("#effSend").onclick(); };
+    b.onclick = () => { effect = n; $("#effSend").onclick(); };
     el.appendChild(b);
   });
   $("#namedWrap").hidden = !el.children.length;
@@ -248,18 +252,21 @@ function init() {
   const bri = $("#bri");
   bri.oninput = () => { state.bri = +bri.value; $("#briVal").textContent = bri.value + " %"; };
 
-  $("#effPrev").onclick = () => { effect = effect <= 1 ? 58 : effect - 1; showEffect(); };
-  $("#effNext").onclick = () => { effect = effect >= 58 ? 1 : effect + 1; showEffect(); };
+  // ‹ › lancent directement l'effet : on voit tout de suite ce qu'il fait.
+  $("#effPrev").onclick = () => { effect = effect <= 1 ? 58 : effect - 1; $("#effSend").onclick(); };
+  $("#effNext").onclick = () => { effect = effect >= 58 ? 1 : effect + 1; $("#effSend").onclick(); };
   $("#effSend").onclick = () => {
-    draw(null, "Effet n° " + effect + "\nanimé par le rideau");
-    run("Effet " + effect, async () => { await send(P.power(true)); await send(P.preset(effect, state.bri)); });
-    $("#effName").value = names[effect] || "";
+    draw(null, (names[effect] || "Effet n° " + effect) + "\nanimé par le rideau\n(pas d'aperçu possible)");
+    showEffect();
+    run(names[effect] || "Effet " + effect, async () => { await send(P.power(true)); await send(P.preset(effect, state.bri)); });
   };
-  $("#effSave").onclick = () => {
+  // Le nom s'enregistre tout seul pendant la frappe.
+  $("#effName").oninput = () => {
     const v = $("#effName").value.trim();
     if (v) names[effect] = v; else delete names[effect];
     try { localStorage.setItem("presetNames", JSON.stringify(names)); } catch {}
     renderNamed();
+    $("#effSaved").textContent = v ? "✓ gardé : " + v : "";
   };
   const spd = $("#speed");
   spd.onchange = () => (anim && state.note.startsWith(anim.name) ? launchAnim() : run("Vitesse", () => send(P.speed(+spd.value))));

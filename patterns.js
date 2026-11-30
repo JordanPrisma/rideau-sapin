@@ -1,6 +1,6 @@
 // Motifs 20x20 pensés pour un sapin : chaque fil descend de la cime,
 // chaque ligne de la grille devient un anneau à une hauteur donnée.
-import { W, H, OFF, WHITE, hueToIdx } from "./protocol.js";
+import { W, H, OFF, WHITE, hueToIdx } from "./protocol.js?v=4";
 
 // Une couleur = une teinte en degrés (0..359) ou "white".
 export const COLORS = [

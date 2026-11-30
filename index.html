@@ -107,17 +107,16 @@
     <button id="effNext">›</button>
     <button id="effSend" class="primary grow">Lancer</button>
   </div>
-  <div class="row" style="margin-top:8px">
-    <input id="effName" type="text" class="grow" placeholder="Nommer cet effet (ex. scintillement or)">
-    <button id="effSave">Garder</button>
-  </div>
+  <div class="lbl">Nom de cet effet</div>
+  <input id="effName" type="text" style="width:100%" placeholder="ex. scintillement or" autocomplete="off">
+  <div class="hint" id="effSaved" style="color:#4fc26b"></div>
   <div id="namedWrap" hidden>
-    <div class="lbl">Tes effets</div>
+    <div class="lbl">Tes effets nommés</div>
     <div class="ambs" id="named"></div>
   </div>
-  <p class="hint">Le fabricant ne donne pas leurs noms. Parcours-les, et donne un nom à ceux qui te plaisent : ils apparaissent en boutons (gardés sur ce téléphone).</p>
+  <p class="hint">Le fabricant ne donne ni leurs noms ni leur contenu, donc pas d'aperçu possible. Avance avec ‹ › : chaque effet se lance aussitôt sur le rideau. Tape un nom pour ceux qui te plaisent : il est gardé tout de suite (sur ce téléphone) et devient un bouton.</p>
 </section>
 
-<script type="module" src="app.js"></script>
+<script type="module" src="app.js?v=4"></script>
 </body>
 </html>
