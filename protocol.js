@@ -54,3 +54,8 @@ export function parseIdentity(f) {
 }
 
 export const hex = (b) => [...b].map((x) => x.toString(16).padStart(2, "0")).join("").toUpperCase();
+
+// Animation nommée du catalogue intégré (commande 0xD8). Le rideau renvoie la même trame en accusé.
+// direction : 0 fixe, 1 monte, 2 descend, 3 gauche, 4 droite, 5 clignote (images fixes uniquement).
+export const catalog = (group, effect, spd, dir, bri) =>
+  packet(0xd8, [group, effect, spd, dir, Math.max(15, Math.min(100, Math.round(bri)))]);

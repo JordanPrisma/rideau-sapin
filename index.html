@@ -23,7 +23,11 @@
   #status.err { color:var(--red); }
   .bar { height:3px; background:var(--line); border-radius:2px; overflow:hidden; margin-top:8px; }
   #progress { height:100%; width:0; background:var(--acc); transition:width .25s; }
-  canvas { width:100%; max-width:320px; display:block; margin:0 auto; aspect-ratio:1/1.15; }
+  canvas { width:100%; max-width:340px; display:block; margin:10px auto 0; aspect-ratio:1/1; }
+  .tabs { display:flex; gap:6px; flex-wrap:wrap; }
+  .tab { padding:6px 12px; font-size:14px; border-radius:999px; }
+  .tab.on { background:var(--acc); color:#1d1606; border-color:var(--acc); font-weight:600; }
+  input[type=text] { font:inherit; color:var(--txt); background:#0f1815; border:1px solid var(--line); border-radius:10px; padding:10px 12px; min-width:0; }
   .chips { display:flex; gap:8px; flex-wrap:wrap; }
   .chip { width:38px; height:38px; border-radius:50%; padding:0; border:2px solid #0006; font-size:18px; }
   .chip.on { outline:3px solid var(--acc); outline-offset:2px; }
@@ -58,8 +62,9 @@
 </section>
 
 <section>
-  <h2>Aperçu</h2>
-  <canvas id="preview" width="320" height="368"></canvas>
+  <div class="row" style="justify-content:space-between"><h2 style="margin:0">Aperçu</h2>
+    <div class="tabs" id="views"><button class="tab" data-v="flat">Rideau</button><button class="tab" data-v="tree">Sapin</button></div></div>
+  <canvas id="preview" width="340" height="340"></canvas>
 </section>
 
 <section class="needs">
@@ -84,16 +89,33 @@
 </section>
 
 <section class="needs">
-  <h2>Effets animés du rideau</h2>
+  <h2>Animations du rideau</h2>
+  <div class="tabs" id="animTabs"></div>
+  <div class="ambs" id="animList" style="margin-top:10px"></div>
+  <div class="lbl">Mouvement des motifs fixes (marqués ·)</div>
+  <div class="tabs" id="dirs"></div>
+  <div class="lbl">Vitesse</div>
+  <input id="speed" type="range" min="0" max="100" value="50">
+  <p class="hint">Animées par le contrôleur lui-même. Sur le sapin, « Descend » fait tomber le motif comme de la neige et « Tourne » le fait tourner autour du sapin.</p>
+</section>
+
+<section class="needs">
+  <h2>Effets numérotés (1 à 58)</h2>
   <div class="row">
     <button id="effPrev">‹</button>
     <span id="effNum">1</span>
     <button id="effNext">›</button>
     <button id="effSend" class="primary grow">Lancer</button>
   </div>
-  <div class="lbl">Vitesse</div>
-  <input id="speed" type="range" min="0" max="100" value="50">
-  <p class="hint">Les 58 effets intégrés au contrôleur. Note les numéros qui te plaisent (scintillements…) : on en fera des boutons.</p>
+  <div class="row" style="margin-top:8px">
+    <input id="effName" type="text" class="grow" placeholder="Nommer cet effet (ex. scintillement or)">
+    <button id="effSave">Garder</button>
+  </div>
+  <div id="namedWrap" hidden>
+    <div class="lbl">Tes effets</div>
+    <div class="ambs" id="named"></div>
+  </div>
+  <p class="hint">Le fabricant ne donne pas leurs noms. Parcours-les, et donne un nom à ceux qui te plaisent : ils apparaissent en boutons (gardés sur ce téléphone).</p>
 </section>
 
 <script type="module" src="app.js"></script>

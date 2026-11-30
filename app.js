@@ -1,8 +1,9 @@
 import * as P from "./protocol.js";
 import { COLORS, AMBIANCES, solid, gradient } from "./patterns.js";
+import { ANIMS, DIRECTIONS } from "./catalog.js";
 
 const $ = (s) => document.querySelector(s);
-const state = { device: null, write: null, busy: false, buf: [], waiters: [], bri: 100, seed: 1, lastAmb: null, grid: solid(0) };
+const state = { device: null, write: null, busy: false, buf: [], waiters: [], bri: 100, seed: 1, lastAmb: null, grid: solid(0), note: "", view: localStorage.getItem("view") || "flat" };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // ---------- Bluetooth ----------
@@ -91,27 +92,36 @@ function idxColor(v) {
   return `hsl(${v * 2} 100% 55%)`;
 }
 
-function draw(grid) {
-  state.grid = grid;
+// Dessine ce que le rideau affiche. Vue « rideau » = à plat, comme sur ta photo
+// (fil 0 à droite, ligne 0 en haut). Vue « sapin » = les fils en cône.
+// note : texte affiché à la place des LED quand c'est le contrôleur qui anime.
+function draw(grid, note = "") {
+  if (grid) state.grid = grid;
+  state.note = note;
   const c = $("#preview"), g = c.getContext("2d");
   const w = c.width, h = c.height;
   g.clearRect(0, 0, w, h);
-  // Cône : la cime en haut au centre, les 20 fils s'ouvrent vers le pied.
-  // Vu de face on voit la moitié avant du sapin (10 fils) ; on dessine les 20
-  // en éventail pour tout montrer. Fil 0 à droite, comme sur ton rideau.
-  const top = { x: w / 2, y: 18 }, baseY = h - 14, half = w / 2 - 14;
-  for (let x = 0; x < P.W; x++) {
-    const ang = 1 - (x + 0.5) / P.W; // 0 = gauche, 1 = droite
-    const bx = top.x + (ang * 2 - 1) * half;
-    for (let y = 0; y < P.H; y++) {
-      const t = (y + 1) / P.H;
-      const px = top.x + (bx - top.x) * t, py = top.y + (baseY - top.y) * t;
-      g.fillStyle = idxColor(grid[y][x]);
-      g.shadowColor = g.fillStyle; g.shadowBlur = 6;
-      g.beginPath(); g.arc(px, py, 3.2, 0, Math.PI * 2); g.fill();
-    }
+  const pos = state.view === "tree"
+    ? (x, y) => {
+        const bx = w / 2 + ((1 - (x + 0.5) / P.W) * 2 - 1) * (w / 2 - 14);
+        const t = (y + 1) / P.H;
+        return [w / 2 + (bx - w / 2) * t, 18 + (h - 32) * t];
+      }
+    : (x, y) => [w - 12 - x * ((w - 24) / (P.W - 1)), 12 + y * ((h - 24) / (P.H - 1))];
+  const dim = note ? 0.18 : 1;
+  for (let x = 0; x < P.W; x++) for (let y = 0; y < P.H; y++) {
+    const [px, py] = pos(x, y);
+    g.globalAlpha = dim;
+    g.fillStyle = idxColor(state.grid[y][x]);
+    g.shadowColor = g.fillStyle; g.shadowBlur = note ? 0 : 6;
+    const r = state.view === "tree" ? 1.2 + 3 * ((y + 1) / P.H) : 4;
+    g.beginPath(); g.arc(px, py, r, 0, Math.PI * 2); g.fill();
   }
-  g.shadowBlur = 0;
+  g.globalAlpha = 1; g.shadowBlur = 0;
+  if (note) {
+    g.fillStyle = "#eef3f0"; g.font = "600 17px system-ui"; g.textAlign = "center";
+    note.split("\n").forEach((l, i) => g.fillText(l, w / 2, h / 2 - 10 + i * 24));
+  }
 }
 
 // ---------- Interface ----------
@@ -159,7 +169,54 @@ function previewGrad() { draw(gradient(gradStops(), state.seed)); }
 
 // Effets intégrés
 let effect = 1;
-function showEffect() { $("#effNum").textContent = effect; }
+let names = {};
+try { names = JSON.parse(localStorage.getItem("presetNames") || "{}"); } catch {}
+function showEffect() { $("#effNum").textContent = effect; $("#effName").value = names[effect] || ""; }
+function renderNamed() {
+  const el = $("#named");
+  el.innerHTML = "";
+  Object.keys(names).map(Number).sort((a, b) => a - b).forEach((n) => {
+    const b = document.createElement("button");
+    b.className = "amb";
+    b.textContent = names[n] + " (" + n + ")";
+    b.onclick = () => { effect = n; showEffect(); $("#effSend").onclick(); };
+    el.appendChild(b);
+  });
+  $("#namedWrap").hidden = !el.children.length;
+}
+
+// Animations nommées du catalogue
+let anim = null, dir = 0;
+function renderAnims(cat = 0) {
+  const tabs = $("#animTabs"), list = $("#animList");
+  tabs.innerHTML = ""; list.innerHTML = "";
+  ANIMS.forEach((g, i) => {
+    const t = document.createElement("button");
+    t.textContent = g.cat; t.className = "tab" + (i === cat ? " on" : "");
+    t.onclick = () => renderAnims(i);
+    tabs.appendChild(t);
+  });
+  ANIMS[cat].items.forEach(([name, group, num, frames]) => {
+    const b = document.createElement("button");
+    b.className = "amb";
+    b.textContent = name + (frames === 1 ? " ·" : "");
+    b.onclick = () => { anim = { name, group, num, frames }; launchAnim(); };
+    list.appendChild(b);
+  });
+}
+function launchAnim() {
+  if (!anim) return;
+  const d = anim.frames === 1 ? dir : 0;
+  const label = DIRECTIONS.find(([, v]) => v === d)[0];
+  draw(null, anim.name + "\n" + (anim.frames === 1 ? "motif fixe · " + label.toLowerCase() : "animation du rideau"));
+  const f = P.catalog(anim.group, anim.num, +$("#speed").value, d, state.bri);
+  run(anim.name, async () => {
+    await send(P.power(true));
+    const ack = waitFor((r) => r.length === f.length && r.every((v, i) => v === f[i]));
+    await send(f);
+    await ack.catch(() => { throw new Error("pas de confirmation du rideau"); });
+  });
+}
 
 function init() {
   chips($("#solidChips"), applySolid);
@@ -193,9 +250,41 @@ function init() {
 
   $("#effPrev").onclick = () => { effect = effect <= 1 ? 58 : effect - 1; showEffect(); };
   $("#effNext").onclick = () => { effect = effect >= 58 ? 1 : effect + 1; showEffect(); };
-  $("#effSend").onclick = () => run("Effet " + effect, async () => { await send(P.power(true)); await send(P.preset(effect, state.bri)); });
+  $("#effSend").onclick = () => {
+    draw(null, "Effet n° " + effect + "\nanimé par le rideau");
+    run("Effet " + effect, async () => { await send(P.power(true)); await send(P.preset(effect, state.bri)); });
+    $("#effName").value = names[effect] || "";
+  };
+  $("#effSave").onclick = () => {
+    const v = $("#effName").value.trim();
+    if (v) names[effect] = v; else delete names[effect];
+    try { localStorage.setItem("presetNames", JSON.stringify(names)); } catch {}
+    renderNamed();
+  };
   const spd = $("#speed");
-  spd.onchange = () => run("Vitesse", () => send(P.speed(+spd.value)));
+  spd.onchange = () => (anim && state.note.startsWith(anim.name) ? launchAnim() : run("Vitesse", () => send(P.speed(+spd.value))));
+
+  renderAnims();
+  const dirs = $("#dirs");
+  DIRECTIONS.forEach(([label, v]) => {
+    const b = document.createElement("button");
+    b.textContent = label; b.className = "tab" + (v === 0 ? " on" : "");
+    b.onclick = () => { dir = v; [...dirs.children].forEach((c) => c.classList.remove("on")); b.classList.add("on"); if (anim && anim.frames === 1) launchAnim(); };
+    dirs.appendChild(b);
+  });
+  renderNamed();
+  showEffect();
+
+  const views = $("#views");
+  [...views.children].forEach((b) => {
+    b.classList.toggle("on", b.dataset.v === state.view);
+    b.onclick = () => {
+      state.view = b.dataset.v;
+      try { localStorage.setItem("view", state.view); } catch {}
+      [...views.children].forEach((c) => c.classList.toggle("on", c === b));
+      draw(null, state.note);
+    };
+  });
 
   previewGrad();
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
